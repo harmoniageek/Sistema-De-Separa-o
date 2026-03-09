@@ -27,13 +27,27 @@ export interface OSData {
 export async function extractOSData(fileData: string, mimeType: string): Promise<OSItem[]> {
   const model = "gemini-3.1-flash-lite-preview";
   
-  const prompt = `Analise esta imagem de uma Ordem de Separação (OS) e extraia a tabela de produtos.
-  Identifique as colunas: Rua, Prédio (Pred), Apartamento (Apt), Código do produto (CODIGO), Descrição do produto (DESCRICAO PRODUTO), EMB, QT. Caixa (QT.CX) e QT. Avul (QT.AVUL).
+  const prompt = `Analise esta imagem de uma Ordem de Separação (OS) de um centro de distribuição e extraia a tabela de produtos com precisão máxima.
   
-  Retorne um array JSON de objetos com as seguintes chaves:
+  REGRAS DE EXTRAÇÃO:
+  1. Localize a tabela principal de itens.
+  2. Identifique as colunas mesmo que os nomes variem levemente:
+     - Rua: pode estar como "Rua", "R", "Local".
+     - Prédio: pode estar como "Pred", "P", "Prédio".
+     - Apartamento: pode estar como "Apt", "A", "Apartamento", "Niv".
+     - Código: pode estar como "Código", "Cod", "CODIGO".
+     - Descrição: pode estar como "Descrição", "Produto", "Desc", "DESCRICAO PRODUTO".
+     - EMB: Unidade de embalagem.
+     - QT. Caixa: Quantidade de caixas (QT.CX, Qtd Cx).
+     - QT. Avul: Quantidade avulsa (QT.AVUL, Qtd Av).
+
+  3. Se uma linha parecer incompleta mas fizer parte da tabela, tente inferir os dados ou ignore se for apenas ruído.
+  4. Retorne um array JSON de objetos.
+  
+  ESTRUTURA JSON:
   rua (string), predio (string), apartamento (string), codigo (string), descricao (string), emb (string), qtCaixa (number), qtAvul (number).
   
-  Ignore cabeçalhos e rodapés. Foque apenas nos itens da lista.`;
+  Ignore cabeçalhos de página, logos e rodapés. Foque 100% na lista de produtos.`;
 
   const response = await ai.models.generateContent({
     model,

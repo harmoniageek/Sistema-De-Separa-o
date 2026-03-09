@@ -83,16 +83,27 @@ export default function App() {
           return { ...item, fotoProduto: foto };
         }));
 
-        const newOS: OSData = {
-          id: crypto.randomUUID(),
-          data: new Date().toISOString(),
-          itens: itensWithPhotos,
-          status: 'pendente'
-        };
-
-        setCurrentOS(newOS);
-        setView('review');
+        if (view === 'separation' && currentOS) {
+          // Append to current OS
+          const updatedItens = [...currentOS.itens, ...itensWithPhotos];
+          const updatedOS = { ...currentOS, itens: updatedItens };
+          setCurrentOS(updatedOS);
+          await saveOS(updatedOS);
+        } else {
+          // Create new OS or replace in review
+          const newOS: OSData = {
+            id: currentOS?.id || crypto.randomUUID(),
+            data: currentOS?.data || new Date().toISOString(),
+            itens: view === 'review' && currentOS ? [...currentOS.itens, ...itensWithPhotos] : itensWithPhotos,
+            status: view === 'separation' ? 'em_progresso' : 'pendente'
+          };
+          setCurrentOS(newOS);
+          if (view !== 'review') setView('review');
+        }
+        
         setLoading(false);
+        // Clear input so same file can be selected again if needed
+        e.target.value = '';
       };
       reader.readAsDataURL(file);
     } catch (err) {
@@ -399,15 +410,26 @@ export default function App() {
                     <div key={item.id} className="p-3 bg-black/40 border border-system-border rounded-lg space-y-2">
                       <div className="flex justify-between items-start">
                         <span className="text-[10px] font-mono text-system-blue">ITEM {idx + 1}</span>
-                        <input 
-                          className="bg-transparent border-b border-system-border text-xs text-white w-24 text-right focus:border-system-blue outline-none"
-                          value={item.codigo}
-                          onChange={(e) => {
-                            const newItens = [...currentOS.itens];
-                            newItens[idx].codigo = e.target.value;
-                            setCurrentOS({ ...currentOS, itens: newItens });
-                          }}
-                        />
+                        <div className="flex items-center space-x-2">
+                          <input 
+                            className="bg-transparent border-b border-system-border text-xs text-white w-24 text-right focus:border-system-blue outline-none"
+                            value={item.codigo}
+                            onChange={(e) => {
+                              const newItens = [...currentOS.itens];
+                              newItens[idx].codigo = e.target.value;
+                              setCurrentOS({ ...currentOS, itens: newItens });
+                            }}
+                          />
+                          <button 
+                            onClick={() => {
+                              const newItens = currentOS.itens.filter(i => i.id !== item.id);
+                              setCurrentOS({ ...currentOS, itens: newItens });
+                            }}
+                            className="text-red-500/50 hover:text-red-500"
+                          >
+                            <Trash2 size={14} />
+                          </button>
+                        </div>
                       </div>
                       <textarea 
                         className="bg-transparent border-b border-system-border text-xs text-white w-full focus:border-system-blue outline-none resize-none"
@@ -475,6 +497,14 @@ export default function App() {
                     </div>
                   ))}
                 </div>
+
+                <button 
+                  onClick={() => fileInputRef.current?.click()}
+                  className="w-full py-3 mt-4 border border-dashed border-system-blue/30 rounded-xl text-system-blue text-xs font-display flex items-center justify-center space-x-2 hover:bg-system-blue/5 transition-colors"
+                >
+                  <Plus size={16} />
+                  <span>ADICIONAR MAIS PÁGINAS / ITENS</span>
+                </button>
               </div>
 
               <button 
@@ -519,6 +549,13 @@ export default function App() {
                 >
                   <X size={12} />
                   <span>DESMARCAR TODOS</span>
+                </button>
+                <button 
+                  onClick={() => fileInputRef.current?.click()}
+                  className="px-3 py-2 rounded-lg border border-system-purple/30 bg-system-dark text-system-purple text-[10px] font-display flex items-center space-x-1 shrink-0"
+                >
+                  <Plus size={12} />
+                  <span>ADICIONAR PÁGINA</span>
                 </button>
               </div>
 
