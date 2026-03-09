@@ -1,0 +1,7 @@
+{
+  "name": "Solo Separator - Sistema de Distribuição",
+  "description": "Aplicativo de separação de pedidos com OCR e interface estilo sistema de RPG.",
+  "requestFramePermissions": [
+    "camera"
+  ]
+}
